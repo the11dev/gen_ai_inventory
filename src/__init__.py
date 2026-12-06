@@ -1,0 +1,1 @@
+"""GenAI Inventory Assistant package."""

@@ -1,0 +1,8 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.pkl
+artifacts/
+raw_data/
+.pytest_cache/
