@@ -1,0 +1,29 @@
+{
+  "horizon": 28,
+  "lags": [
+    28,
+    35,
+    42,
+    56
+  ],
+  "roll_windows": [
+    7,
+    14,
+    28,
+    56
+  ],
+  "roll_std_window": 28,
+  "split_dates": {
+    "train_start": "2011-01-29",
+    "train_end": "2016-02-28",
+    "val_start": "2016-02-29",
+    "val_end": "2016-03-27",
+    "test_start": "2016-03-28",
+    "test_end": "2016-04-24"
+  },
+  "price_rule": "Use matching (store_id, item_id, wm_yr_wk) sell_price if present, else forward-fill last known price per item.",
+  "store_id": "CA_1",
+  "as_of_date": "2016-04-24",
+  "series_start_rule": "Start each item series at its first date with a valid sell_price.",
+  "random_seed": 42
+}
