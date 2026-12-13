@@ -1,101 +1,184 @@
-# GenAI Powered Inventory Assistant – Intelligent Inventory & Demand Planning
+# GenAI-Powered Inventory Assistant
+### Intelligent Inventory Management & Demand Planning System
 
-A decision-support system for retail inventory and demand planning. It **recommends** actions—it never places orders or changes prices automatically.
+An AI-driven decision-support platform designed to improve retail inventory management through demand forecasting, inventory optimization, and intelligent recommendations.
 
-**Core idea:** Machine Learning predicts demand. Deterministic Python functions calculate inventory decisions. One LLM agent coordinates the tools, and Generative AI explains verified results in plain language.
+The system combines machine learning, deterministic business logic, and Generative AI to help users make informed inventory decisions. It provides actionable recommendations without automatically executing purchase orders, modifying prices, or making changes to inventory.
 
-## Architecture
+**Core Concept:** Machine Learning models forecast future product demand, Python-based business logic determines optimal inventory decisions, and a Gemini-powered AI agent orchestrates these capabilities while translating verified results into clear, human-readable insights.
 
-1. **Google Colab (`colab/`)**: Data preparation and all ML training (loading M5 Forecasting Accuracy data, cleaning, feature engineering, training & comparing Exponential Smoothing and LightGBM models, and exporting parquet data and model artifacts).
-2. **Local Application (`src/`)**: Synthetic inventory & supplier data generation, Supabase data loading, forecasting inference, deterministic inventory & what-if simulation tools, Gemini-powered Inventory Agent, and Streamlit + Plotly dashboard & chatbot UI.
-3. **Supabase PostgreSQL**: The sole database, accessed exclusively through controlled SQLAlchemy functions (never direct LLM SQL access).
+---
 
-## Setup Instructions (Windows)
+## System Architecture
 
-1. **Create a virtual environment:**
-   ```powershell
-   python -m venv .venv
-   ```
+The application is organized into three primary components:
 
-2. **Activate the virtual environment:**
-   ```powershell
-   .\.venv\Scripts\Activate.ps1
-   ```
+1. **Google Colab (`colab/`) – Data Processing & Model Development**
+   - Load and preprocess the M5 Forecasting Accuracy dataset.
+   - Perform data cleaning and feature engineering.
+   - Train and evaluate Exponential Smoothing and LightGBM forecasting models.
+   - Compare model performance using appropriate evaluation metrics.
+   - Export processed datasets in Parquet format and trained model artifacts for local deployment.
 
-3. **Install dependencies:**
-   ```powershell
-   pip install -r requirements.txt
-   ```
+2. **Local Application (`src/`) – Business Logic & Application Layer**
+   - Generate synthetic inventory records and supplier information.
+   - Load datasets and inventory records into Supabase.
+   - Perform demand forecasting through trained model inference.
+   - Implement deterministic inventory calculations and what-if simulations.
+   - Integrate a Gemini-powered Inventory Assistant for tool orchestration and natural-language explanations.
+   - Provide an interactive dashboard and conversational interface using Streamlit and Plotly.
 
-4. **Configure environment variables:**
-   Copy `.env.example` to `.env` and fill in your credentials:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-   - `DATABASE_URL`: Your Supabase PostgreSQL Session Pooler connection string.
-   - `GEMINI_API_KEY`: Your Google Gemini API key.
+3. **Supabase PostgreSQL – Database Layer**
+   - Serve as the centralized and persistent data storage system.
+   - Store product information, sales history, supplier details, inventory records, and forecast results.
+   - Access database operations exclusively through controlled SQLAlchemy-based Python functions.
+   - Prevent direct database query generation or execution by the LLM agent.
 
-## Colab to Local File Handoff
+---
 
-Google Colab and the local application communicate via exported files placed manually into `artifacts/`:
+## Installation & Configuration (Windows)
 
-- **Parquet data exports** (cleaned sales, features, forecasts, evaluation metrics) $\rightarrow$ place in `artifacts/data_exports/`
-- **Trained model artifacts** (serialized Exponential Smoothing and LightGBM models) $\rightarrow$ place in `artifacts/models/`
+Follow these steps to configure the project locally.
 
-## Phase 1 Step C: Synthetic Inventory & Supabase Loading
-
-Run these commands in order from the project root (with `.venv` activated):
+### 1. Create a Virtual Environment
 
 ```powershell
-# 1. Generate synthetic suppliers and inventory from sales_long.parquet
+python -m venv .venv
+```
+
+### 2. Activate the Environment
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install Required Packages
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 4. Configure Environment Variables
+
+Create a local `.env` file using the provided example configuration:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Update the following environment variables with your credentials:
+
+- `DATABASE_URL`: Supabase PostgreSQL Session Pooler connection string.
+- `GEMINI_API_KEY`: Google Gemini API key.
+
+---
+
+## Colab-to-Local Artifact Integration
+
+Model development and training are performed independently in Google Colab, while forecasting inference and application execution take place locally.
+
+The integration between these environments is managed through manually exported files.
+
+Place the exported artifacts in the following directories:
+
+- **Processed datasets and Parquet exports:** `artifacts/data_exports/`
+- **Trained forecasting models and configuration files:** `artifacts/models/`
+
+This approach separates model training from application execution and allows the local application to consume trained models without repeating the entire training process.
+
+---
+
+## Phase 1 – Step C: Synthetic Data Generation & Database Initialization
+
+This phase establishes the initial inventory dataset and populates the Supabase database.
+
+Execute the following commands sequentially from the project root with the virtual environment activated.
+
+```powershell
+# 1. Generate synthetic supplier and inventory records using sales_long.parquet
 python scripts/generate_synthetic_inventory.py
 
-# 2. Load M5 parquet exports and synthetic data into Supabase PostgreSQL
+# 2. Import M5 datasets and synthetic inventory records into Supabase
 python scripts/load_to_supabase.py
 
-# 3. Verify row counts, foreign-key integrity, and inventory distribution in Supabase
+# 3. Validate database records, foreign-key relationships, and inventory distribution
 python scripts/verify_database.py
 
-# 4. Run unit and database integration tests
+# 4. Execute unit tests and database integration tests
 python -m pytest -v
 ```
 
-## Colab-to-Local Export Placement
+---
 
-| Colab Export Folder | Local Destination | Contents |
-| :--- | :--- | :--- |
+## Colab-to-Local Export Mapping
+
+Transfer the generated files from Google Colab to their corresponding locations in the local project.
+
+| Google Colab Source | Local Project Destination | Exported Contents |
+|---|---|---|
 | `gen_ai_inventory/exports/` | `artifacts/data_exports/` | `products.parquet`, `calendar.parquet`, `product_prices.parquet`, `daily_sales.parquet`, `sales_long.parquet` |
-| `gen_ai_inventory/model_export/` | `artifacts/models/` | `lightgbm_model.pkl`, `lightgbm_model.txt`, `exponential_model.pkl`, `exponential_config.json`, `feature_columns.json`, `preprocessing_config.json`, `model_metrics.json`, `calendar_future.parquet`, `reference_forecast.parquet`, `requirements.txt`, plots |
-| `gen_ai_inventory/model_export/forecasting.py` | `src/forecasting/forecasting.py` | Shared feature engineering & inference module (must match training) |
+| `gen_ai_inventory/model_export/` | `artifacts/models/` | Model files, preprocessing configurations, feature definitions, evaluation metrics, future calendar data, reference forecasts, requirements, and visualization plots |
+| `gen_ai_inventory/model_export/forecasting.py` | `src/forecasting/forecasting.py` | Shared feature engineering and model inference implementation |
 
-## Phase 2 Step B: Forecasting Inference & Verification
+**Important:** The local forecasting module must remain consistent with the feature engineering and preprocessing pipeline used during model training in Google Colab. Any mismatch can result in incorrect predictions or inference errors.
+
+---
+
+## Phase 2 – Step B: Forecast Generation & Validation
+
+This phase integrates the trained forecasting models into the local application and verifies prediction consistency.
+
+Run the following commands in sequence:
 
 ```powershell
-# 1. Generate 28-day forecasts for both models and save to Supabase
+# 1. Generate 28-day demand forecasts using both trained models and persist results in Supabase
 python scripts/generate_forecasts.py
 
-# 2. Verify local-vs-Colab parity, stored forecasts, and sanity ratios
+# 2. Validate Colab-to-local prediction parity, stored forecasts, and sanity ratios
 python scripts/verify_forecasting.py
 
-# 3. Run all unit and integration tests
+# 3. Execute the complete unit and integration test suite
 python -m pytest -v
 ```
 
-## Phase 3: Inventory Calculations & Gemini Agent
+---
+
+## Phase 3: Inventory Optimization & Gemini Agent Integration
+
+This phase introduces deterministic inventory decision-making capabilities and integrates the Gemini-powered AI agent.
+
+The agent coordinates predefined Python tools to retrieve information, evaluate inventory scenarios, and generate context-aware explanations.
+
+Run the following commands:
 
 ```powershell
-# 1. Run the 5-question live Gemini agent demo (+ forced fallback)
+# 1. Execute the five-question Gemini agent demonstration, including the forced fallback scenario
 python scripts/demo_agent.py
 
-# 2. Run all unit and integration tests
+# 2. Run the complete unit and integration test suite
 python -m pytest -v
 ```
 
-## Phase 4: Streamlit Dashboard & AI Assistant UI
+---
+
+## Phase 4: Interactive Dashboard & AI Assistant
+
+The final phase introduces the user-facing application, combining inventory analytics, demand forecasts, and conversational AI capabilities.
+
+Launch the Streamlit application using:
 
 ```powershell
-# Start the Streamlit web application
 streamlit run src/ui/app.py
 ```
 
-See [HOW_TO_RUN.md](HOW_TO_RUN.md) for a complete beginner-friendly Windows PowerShell guide.
+The dashboard provides an interactive interface for exploring inventory information, analyzing demand forecasts, evaluating inventory recommendations, and interacting with the AI-powered assistant.
+
+---
+
+## Additional Documentation
+
+For detailed installation instructions, execution procedures, and a complete walkthrough of the application, refer to:
+
+**`HOW_TO_RUN.md`**
+
+This guide contains the complete beginner-friendly setup and execution instructions for Windows PowerShell.
