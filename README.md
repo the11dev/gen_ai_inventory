@@ -98,4 +98,26 @@ python -m pytest -v
 streamlit run src/ui/app.py
 ```
 
+## Running with Docker
+
+Ensure `.env` exists (`Copy-Item .env.example .env` with `DATABASE_URL` and `GEMINI_API_KEY`) and any exported models/data are placed under `artifacts/`, then run:
+
+```powershell
+# Build and start the Streamlit UI on http://localhost:8501
+docker compose up --build
+```
+
+Or build and run directly with `docker`:
+
+```powershell
+docker build -t genai-inventory-assistant .
+docker run --rm -p 8501:8501 --env-file .env -v "${PWD}/artifacts:/app/artifacts" genai-inventory-assistant
+```
+
+To run tests or scripts inside the container:
+
+```powershell
+docker compose run --rm app pytest -v
+```
+
 See [HOW_TO_RUN.md](HOW_TO_RUN.md) for a complete beginner-friendly Windows PowerShell guide.
