@@ -1,4 +1,4 @@
-# GenAI Inventory Assistant – Intelligent Inventory & Demand Planning
+# GenAI Powered Inventory Assistant – Intelligent Inventory & Demand Planning
 
 A decision-support system for retail inventory and demand planning. It **recommends** actions—it never places orders or changes prices automatically.
 
