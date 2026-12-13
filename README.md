@@ -171,14 +171,26 @@ Launch the Streamlit application using:
 streamlit run src/ui/app.py
 ```
 
-The dashboard provides an interactive interface for exploring inventory information, analyzing demand forecasts, evaluating inventory recommendations, and interacting with the AI-powered assistant.
+## Running with Docker
 
----
+Ensure `.env` exists (`Copy-Item .env.example .env` with `DATABASE_URL` and `GEMINI_API_KEY`) and any exported models/data are placed under `artifacts/`, then run:
 
-## Additional Documentation
+```powershell
+# Build and start the Streamlit UI on http://localhost:8501
+docker compose up --build
+```
 
-For detailed installation instructions, execution procedures, and a complete walkthrough of the application, refer to:
+Or build and run directly with `docker`:
 
-**`HOW_TO_RUN.md`**
+```powershell
+docker build -t genai-inventory-assistant .
+docker run --rm -p 8501:8501 --env-file .env -v "${PWD}/artifacts:/app/artifacts" genai-inventory-assistant
+```
 
-This guide contains the complete beginner-friendly setup and execution instructions for Windows PowerShell.
+To run tests or scripts inside the container:
+
+```powershell
+docker compose run --rm app pytest -v
+```
+
+See [HOW_TO_RUN.md](HOW_TO_RUN.md) for a complete beginner-friendly Windows PowerShell guide.
