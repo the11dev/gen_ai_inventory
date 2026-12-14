@@ -82,6 +82,28 @@ python -m pytest -v
   - `streamlit run src/ui/app.py --server.headless true`: Launched on port 8501 and returned `HTTP 200`.
   - **Not tested in automated UI tests**: Interactive button clicks inside the Streamlit browser UI (underlying tool functions were tested in Phase 3 via `demo_agent.py` and unit tests).
 
-## 7. Assumptions
+## 7. Configurable Agent Loop Limit (`AGENT_MAX_TOOL_LOOPS`)
+- **Architecture Note**: This project has **no** Pydantic, ORM API layer, REST endpoints, React frontend, or approvals feature. The UI is Streamlit (`src/ui/`) and the agent entry point is `InventoryAgent.chat()` (with `ask()` preserved as an alias).
+- **Changed Files & Functions**:
+  - `src/config.py`: Added `DEFAULT_AGENT_MAX_LOOPS = 5`, `AGENT_MIN_LOOPS = 1`, `AGENT_HARD_CAP_LOOPS = 10`, and `get_agent_max_loops()` returning `(value, warning_or_None)`.
+  - `.env.example`: Added commented optional `# AGENT_MAX_TOOL_LOOPS=5`.
+  - `src/agent/agent.py`: Updated `InventoryAgent.__init__(..., max_loops=None)`, `InventoryAgent.chat()`, `AgentResult` (added `termination_reason`, `loops_used`, `max_loops`, `warnings`), `_summarize_partial()`, `_format_partial_answer()`, and `sanitize_secrets()`.
+  - `src/ui/pages_assistant.py`: Added `"X of Y tool rounds used"` caption in the tools expander, `st.warning` for `max_loops_reached`, and `st.error` for `error`.
+  - `scripts/demo_agent.py`: Added `--max-loops-1` flag.
+  - `tests/test_agent_max_loops.py` & `tests/test_ui_smoke.py`: Added loop-limit, boundary, secret-sanitization, mocked-DB integration, and UI warning-banner tests.
+- **Behaviour Table**:
+
+| Scenario | `termination_reason` | `used_fallback` | Answer Source |
+| :--- | :--- | :---: | :--- |
+| Model finishes before limit | `completed` | `False` | Gemini final text |
+| Limit reached while model still wants tools | `max_loops_reached` | `False` | One no-tools Gemini summarize call (or partial template if it fails/empty) |
+| Limit reached with 0 tool results | `max_loops_reached` | `False` | `"Nothing was computed..."` (no numbers) |
+| Gemini API fails after 3 retries / forced fallback | `llm_failure_fallback` | `True` | Deterministic keyword/regex `route_fallback()` |
+
+- **Key Trade-offs**:
+  - **Extra no-tools summarize call vs. template-only**: Costs 1 extra LLM call when `max_loops` is hit, but gives a natural-language summary of partial tool results while falling back to the deterministic template if that call fails.
+  - **Bad env value fallback vs. crashing**: `get_agent_max_loops()` falls back to `5` with a warning on invalid `AGENT_MAX_TOOL_LOOPS` so a typo in `.env` never crashes the Streamlit UI, while explicit `InventoryAgent(max_loops=...)` raises `ValueError` for callers.
+
+## 8. Assumptions
 - Inventory, supplier lead times, MOQs, and unit costs are synthetic (`is_synthetic=True`).
 - Overstock recovery demand uplift uses an assumed price elasticity (`1.5`), not a causal estimate.

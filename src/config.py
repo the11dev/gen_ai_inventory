@@ -25,6 +25,11 @@ OVERSTOCK_COVER_DAYS: float = 45.0
 HIGH_STOCKOUT_RATIO: float = 0.5
 DEFAULT_GEMINI_MODEL: str = "gemini-2.5-flash"
 
+# Agent tool-calling loop limits
+DEFAULT_AGENT_MAX_LOOPS: int = 5
+AGENT_MIN_LOOPS: int = 1
+AGENT_HARD_CAP_LOOPS: int = 10
+
 
 def _get_required_env(var_name: str, description: str) -> str:
     """Return a non-empty environment variable or raise a clear error."""
@@ -56,3 +61,24 @@ def get_gemini_api_key() -> str:
 def get_gemini_model() -> str:
     """Return configured Gemini model name, defaulting to gemini-2.5-flash."""
     return os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+
+
+def get_agent_max_loops() -> tuple[int, str | None]:
+    """Read AGENT_MAX_TOOL_LOOPS from env, falling back to DEFAULT_AGENT_MAX_LOOPS on invalid values."""
+    raw = os.getenv("AGENT_MAX_TOOL_LOOPS")
+    if raw is None or not raw.strip():
+        return DEFAULT_AGENT_MAX_LOOPS, None
+    cleaned = raw.strip()
+    try:
+        val = int(cleaned)
+    except ValueError:
+        return (
+            DEFAULT_AGENT_MAX_LOOPS,
+            f"Invalid AGENT_MAX_TOOL_LOOPS='{cleaned}' (must be an integer); using default {DEFAULT_AGENT_MAX_LOOPS}.",
+        )
+    if val < AGENT_MIN_LOOPS or val > AGENT_HARD_CAP_LOOPS:
+        return (
+            DEFAULT_AGENT_MAX_LOOPS,
+            f"AGENT_MAX_TOOL_LOOPS={val} out of range [{AGENT_MIN_LOOPS}, {AGENT_HARD_CAP_LOOPS}]; using default {DEFAULT_AGENT_MAX_LOOPS}.",
+        )
+    return val, None
