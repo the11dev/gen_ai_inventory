@@ -96,6 +96,13 @@ python -m pytest -v
 ```powershell
 # Start the Streamlit web application
 streamlit run src/ui/app.py
+
+# Run all unit, integration, and UI smoke tests
+python -m pytest -v
+
+# Run agent demo (including optional AGENT_MAX_TOOL_LOOPS=1 check)
+python scripts/demo_agent.py --max-loops-1
 ```
 
 See [HOW_TO_RUN.md](HOW_TO_RUN.md) for a complete beginner-friendly Windows PowerShell guide.
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for architecture notes, `AGENT_MAX_TOOL_LOOPS` configuration (`1..10`, default `5`), and trade-offs.

@@ -17,13 +17,17 @@ def _handle_prompt(prompt: str) -> None:
     st.session_state.chat_messages.append({"role": "user", "content": prompt})
     agent = data_loaders.get_agent()
     with st.spinner("Analyzing with tools..."):
-        res = agent.ask(prompt)
+        res = agent.chat(prompt)
     st.session_state.chat_messages.append(
         {
             "role": "assistant",
             "content": res.answer_text,
             "tools_called": res.tools_called,
             "used_fallback": res.used_fallback,
+            "termination_reason": res.termination_reason,
+            "loops_used": res.loops_used,
+            "max_loops": res.max_loops,
+            "error": res.error,
         }
     )
 
@@ -56,8 +60,13 @@ def render_assistant() -> None:
         with st.chat_message(msg["role"]):
             if msg.get("used_fallback"):
                 st.warning("AI explanation unavailable, showing calculated results (fallback mode).")
+            elif msg.get("termination_reason") == "max_loops_reached":
+                st.warning(f"Stopped after {msg.get('max_loops', 5)} tool rounds. Showing partial results.")
+            elif msg.get("error"):
+                st.error(msg["error"])
             st.write(msg["content"])
             if msg["role"] == "assistant" and msg.get("tools_called"):
                 with st.expander("Tools called"):
+                    st.caption(f"{msg.get('loops_used', 0)} of {msg.get('max_loops', 5)} tool rounds used")
                     for tc in msg["tools_called"]:
                         st.json(tc)
